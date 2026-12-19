@@ -1,0 +1,327 @@
+// 灯し鬼：画面のまとめ役（トップ・待合室・試合・結果）
+import { $, $$, h, clear, toast, copyText } from "./dom.js?v=3f14a01";
+import * as store from "./store.js?v=3f14a01";
+import { createRoomClient } from "./net.js?v=3f14a01";
+import { createPlay } from "./play.js?v=3f14a01";
+import { icon } from "./icons.js?v=3f14a01";
+import { setVolume, sfx } from "./sound.js?v=3f14a01";
+import { imgUrl } from "./world/tex.js?v=3f14a01";
+import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=3f14a01";
+
+const settings = Object.assign({ sens: 1, vol: 0.8, quality: "auto", weak: false }, store.load("settings", {}));
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+const net = createRoomClient({
+  onState: render,
+  onLeft: why => {
+    play?.stop();
+    show("home");
+    if (why) toast(why);
+  },
+  onRt: f => play?.onRt(f),
+  onEv: e => play?.onEv(e),
+});
+let play = null;
+let view = null;
+let shown = "";
+let seenResult = 0;
+
+function getPlay() {
+  if (play) return play;
+  play = createPlay({ net, settings, onMenu: openMenu });
+  play.apply();
+  if (LOCAL || navigator.webdriver) window.__play = play; // 試験だけ（手元と、自動操作のブラウザ。本番の試験 TARGET=… でも使う）
+  return play;
+}
+
+function show(name) {
+  if (shown === name) return;
+  shown = name;
+  $("#front").hidden = name === "game";
+  $("#home").hidden = name !== "home";
+  $("#lobby").hidden = name !== "lobby";
+  $("#game").hidden = name !== "game";
+  document.body.dataset.screen = name;
+  if (name !== "game") closeMenu();
+}
+
+// ── トップ ──
+const invited = (new URLSearchParams(location.search).get("r") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+$("#name").value = store.load("name", "");
+if (invited) {
+  $("#code").value = invited;
+  $("#invite").hidden = false;
+  $("#invite b").textContent = invited;
+  $("#create").classList.remove("main");
+  $("#join").classList.add("main");
+}
+const nameOk = () => {
+  const n = $("#name").value.trim();
+  if (!n) {
+    toast("名前を入れてね");
+    $("#name").focus();
+    return null;
+  }
+  store.save("name", n);
+  return n;
+};
+async function enter(btn, fn) {
+  const n = nameOk();
+  if (!n || btn.disabled) return;
+  btn.disabled = true;
+  getPlay().initSound();
+  const r = await fn(n);
+  btn.disabled = false;
+  if (!r.ok) toast(r.error || "うまくいきませんでした");
+}
+$("#create").addEventListener("click", e => enter(e.currentTarget, n => net.create(n)));
+$("#join").addEventListener("click", e => {
+  const code = $("#code").value.trim().toUpperCase();
+  if (code.length !== 4) return toast("合言葉は4文字です");
+  enter(e.currentTarget, n => net.join(code, n));
+});
+for (const [a, b] of [["#name", invited ? "#join" : "#create"], ["#code", "#join"]]) $(a).addEventListener("keydown", e => e.key === "Enter" && !e.isComposing && $(b).click());
+$("#weak-link").addEventListener("click", openMenu);
+
+// ── 待合室 ──
+const inviteUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "?r=" + view.code;
+$("#copy").addEventListener("click", async () => toast((await copyText(inviteUrl())) ? "招待リンクをコピーしました" : inviteUrl()));
+$("#leave").addEventListener("click", () => net.leave());
+$("#start").addEventListener("click", e => {
+  const b = e.currentTarget;
+  b.disabled = true;
+  getPlay().initSound();
+  net.emitAck("game:start", {}, { onOk: () => (b.disabled = false), onFail: () => (b.disabled = false) });
+});
+$("#want-oni").addEventListener("change", e => net.emitAck("room:oni", { on: e.target.checked }, { onFail: () => render(view) }));
+$("#fill").addEventListener("change", e => option({ fill: e.target.checked }));
+const option = o => net.emitAck("room:options", o, { onFail: () => render(view) });
+
+function drawLobby() {
+  const host = view.hostId === view.you;
+  $("#room-code").textContent = view.code;
+  $("#count").textContent = `${view.members.length} / ${MAX_PLAYERS}人`;
+  const ul = $("#members");
+  clear(ul);
+  for (let i = 0; i < MAX_PLAYERS; i++) {
+    const m = view.members[i];
+    if (!m) {
+      ul.append(h("li", { class: "empty" }, view.fill ? "コンピュータ" : "空き"));
+      continue;
+    }
+    ul.append(h("li", { class: m.away || !m.on ? "away" : "" },
+      h("b", {}, m.name), m.id === view.you && h("small", {}, "あなた"), m.id === view.hostId && h("small", {}, "ホスト"), m.wantOni && h("small", { class: "want" }, "鬼をやりたい"), m.away && h("small", {}, "離席中"),
+      host && m.id !== view.you && h("button", { type: "button", class: "link", onclick: () => net.emitAck("room:kick", { id: m.id }) }, "外す")));
+  }
+  $("#want-oni").checked = !!view.members.find(m => m.id === view.you)?.wantOni;
+  const maps = $("#maps");
+  clear(maps);
+  for (const m of [...MAPS, { id: "random", name: "おまかせ", desc: "どちらかをくじで" }]) {
+    maps.append(h("button", { type: "button", class: "map-card " + m.id + (view.map === m.id ? " on" : ""), disabled: !host, "aria-pressed": view.map === m.id, onclick: () => option({ map: m.id }) }, h("b", {}, m.name), h("span", {}, m.desc)));
+  }
+  seg($("#rules"), EXIT_RULES, view.exitRule, host, id => option({ exitRule: id }));
+  seg($("#limits"), LIMITS.map(n => ({ id: n, name: `${n}回` })), view.limit, host, id => option({ limit: id }));
+  $("#fill").checked = view.fill;
+  $("#fill").disabled = !host;
+  $("#start").hidden = !host;
+  $("#wait").hidden = host;
+  $("#wait").textContent = `${view.members.find(m => m.id === view.hostId)?.name || "ホスト"} さんが始めるのを待っています`;
+}
+function seg(el, list, cur, on, pick) {
+  clear(el);
+  for (const o of list) el.append(h("button", { type: "button", class: cur === o.id ? "on" : "", disabled: !on, "aria-pressed": cur === o.id, onclick: () => pick(o.id) }, o.name));
+}
+
+// ── 部屋の様子が変わるたび ──
+function render(v) {
+  if (!v) return;
+  if (view && !view.match && v.match && v.match.me >= 0) window.kazoe?.("play"); // 遊ばれた回数（待合室から始まったとき・読みなおしでは増えない）
+  view = v;
+  try {
+    const want = "?r=" + v.code;
+    if (location.search !== want) history.replaceState(null, "", location.pathname + want);
+  } catch {}
+  const g = v.match;
+  if (!g) {
+    play?.stop();
+    show("lobby");
+    drawLobby();
+    return;
+  }
+  if (g.me < 0) {
+    // 試合のとちゅうで来た人
+    show("game");
+    $("#role").hidden = $("#result").hidden = true;
+    $("#hud").hidden = true;
+    $("#waiting").hidden = false;
+    clear($("#waiting")).append(h("div", { class: "box" }, h("h2", {}, g.phase === "end" ? "もうすぐ次の試合" : "いま試合中です"), h("p", {}, `直した明かり ${g.fixed} / ${NEED}　つかまった ${g.caught} / ${g.limit}`), h("p", {}, "終わったら、待合室に入れます。"), h("button", { type: "button", class: "btn quiet", onclick: () => net.leave() }, "部屋を出る")));
+    return;
+  }
+  $("#waiting").hidden = true;
+  $("#hud").hidden = false;
+  show("game");
+  const p = getPlay();
+  p.start();
+  p.setMatch(g);
+  drawRole(g);
+  drawResult(g);
+}
+
+// ── 配役の発表 ──
+let roleNo = 0;
+function drawRole(g) {
+  const el = $("#role");
+  if (g.phase !== "intro") {
+    if (!el.hidden) {
+      el.hidden = true;
+      if (!play.input.st.touch && !play.input.locked()) {
+        play.lock();
+        setTimeout(() => {
+          if (view?.match?.phase === "play" && !play.input.locked() && $("#menu").hidden) $("#resume").hidden = false;
+        }, 500);
+      }
+    }
+    return;
+  }
+  const me = g.players[g.me];
+  const oni = me.role === "oni";
+  if (roleNo === g.no && !el.hidden) {
+    if (oni) markKind(g.kind);
+    return;
+  }
+  roleNo = g.no;
+  const mates = g.players.filter(p => p.role !== "oni");
+  const boss = g.players.find(p => p.role === "oni");
+  clear(el);
+  el.className = oni ? "oni" : "fix";
+  el.hidden = false;
+  $("#resume").hidden = true;
+  el.append(h("div", { class: "role-box" },
+    h("p", { class: "you" }, `${MAPS.find(m => m.id === g.map).name}　あなたは`),
+    h("h2", {}, oni ? "鬼" : "修理する人"),
+    h("ul", {}, (oni
+      ? [`合計 ${g.limit} 回つかまえれば勝ち。触れればつかまえられる`, "追いはじめは遅い。追いつづけるほど速くなる。ライトで照らされると鈍る"]
+      : [`消えた明かりを ${NEED} つ直すと、出口が開く`, g.exitRule === "all" ? "生きのこった全員が外へ出れば勝ち" : "だれか1人でも外へ出れば勝ち", `みんなで合計 ${g.limit} 回つかまると負け`, "修理中は後ろが見えない。鬼はライトで照らすと足が鈍る"]
+    ).map(t => h("li", {}, t))),
+    oni && h("div", { class: "kinds" }, KIND_IDS.map(k => h("button", { type: "button", "data-kind": k, onclick: () => net.emitAck("game:kind", { id: k }) },
+      h("img", { src: imgUrl(`oni-${k}.webp`), alt: "" }), h("b", {}, KINDS[k].name), h("small", {}, KINDS[k].yomi), h("span", {}, KINDS[k].desc)))),
+    h("div", { class: "cast" }, mates.map(p => h("span", { style: `--c:${COLORS[p.color]}`, class: p.i === g.me ? "me" : "" }, p.name)), h("span", { class: "boss" }, "鬼：" + boss.name)),
+    h("p", { class: "keys" }, play.input.st.touch ? "左をなぞって歩く・右をなぞって見回す" : oni ? "WASD 歩く　マウスで見回す　クリックで技　M 地図" : "WASD 歩く　マウスで見回す　E 直す　F ライト　Shift しのび足　M 地図"),
+    h("div", { class: "count" }, h("i", { style: `animation-duration:${g.introLeft}s` })),
+    !play.input.st.touch && h("button", { type: "button", class: "btn", id: "ready" }, "ここを押して準備（マウスで見回せるようになる）"),
+  ));
+  if (oni) markKind(g.kind);
+}
+function markKind(k) {
+  for (const b of $$("#role .kinds button")) b.classList.toggle("on", b.dataset.kind === k);
+}
+$("#role").addEventListener("click", e => {
+  play?.initSound();
+  if (e.target.closest(".kinds")) return; // 鬼をえらんでいるあいだは、カーソルを消さない
+  play?.lock();
+});
+document.addEventListener("pointerlockchange", () => {
+  const b = $("#ready");
+  if (b && document.pointerLockElement) {
+    b.textContent = "準備OK。そのまま待ってね";
+    b.disabled = true;
+  }
+});
+$("#resume").addEventListener("click", () => {
+  $("#resume").hidden = true;
+  play?.initSound();
+  play?.lock();
+});
+
+// ── 結果 ──
+function drawResult(g) {
+  const el = $("#result");
+  if (g.phase !== "end") {
+    el.hidden = true;
+    return;
+  }
+  $("#resume").hidden = true;
+  closeMenu();
+  const r = g.result;
+  const me = g.players[g.me];
+  const won = (r.win === "oni") === (me.role === "oni");
+  const host = view.hostId === view.you;
+  const key = g.no + ":" + host;
+  if (seenResult === key && !el.hidden) return;
+  seenResult = key;
+  clear(el);
+  el.hidden = false;
+  el.className = r.win;
+  const fix = r.players.filter(p => p.role !== "oni").sort((a, b) => b.lamps - a.lamps || b.fixSec - a.fixSec);
+  const oni = r.players.find(p => p.role === "oni");
+  el.append(h("div", { class: "box" },
+    h("p", { class: "you" }, won ? "あなたの勝ち" : "あなたの負け"),
+    h("h2", {}, r.win === "oni" ? "鬼の勝ち" : "修理側の勝ち"),
+    h("p", { class: "sum" }, r.win === "oni" ? (r.why === "time" ? "時間切れ。朝は来なかった" : `${r.limit}回つかまえた`) : "明かりを直して、外へ逃げきった", `　${Math.floor(r.sec / 60)}分${r.sec % 60}秒`),
+    h("table", {},
+      h("thead", {}, h("tr", {}, ["名前", "直した", "修理", "追われた", "照らした", "つかまった"].map(t => h("th", {}, t)))),
+      h("tbody", {}, fix.map(p => h("tr", { class: p.i === g.me ? "me" : "" }, h("td", {}, h("i", { class: "dot", style: `--c:${COLORS[p.color]}` }), p.name, p.escaped && h("small", {}, "脱出")), h("td", {}, p.lamps + "個"), h("td", {}, p.fixSec + "秒"), h("td", {}, p.chaseSec + "秒"), h("td", {}, p.litSec + "秒"), h("td", {}, p.caught + "回"))))),
+    h("p", { class: "boss" }, `鬼：${oni.name}（${KINDS[r.kind].name}）　つかまえた ${oni.catches}回`),
+    h("div", { class: "pws" }, Object.entries(r.powers).map(([k, lv]) => h("span", {}, icon(POWERS[k].icon), POWERS[k].name + (lv > 1 ? "ⅠⅡⅢ"[lv - 1] : "")))),
+    h("div", { class: "row" },
+      host ? h("button", { type: "button", class: "btn main", id: "again", onclick: () => net.emitAck("game:lobby", {}) }, "待合室へ（もう一度）") : h("p", { class: "hint" }, "ホストが待合室に戻すのを待っています"),
+      h("button", { type: "button", class: "btn quiet", onclick: () => net.leave() }, "部屋を出る")),
+  ));
+}
+
+// ── 設定 ──
+function openMenu() {
+  if (!$("#menu").hidden) return;
+  $("#menu").hidden = false;
+  $("#menu-quit").hidden = shown !== "game";
+  $("#resume").hidden = true;
+  play?.input.unlock();
+  play?.input.enable(false);
+  seg($("#set-q"), [{ id: "auto", name: "自動" }, { id: "low", name: "軽い" }, { id: "high", name: "きれい" }], settings.quality, true, id => {
+    settings.quality = id;
+    saveSettings();
+    $$("#set-q button").forEach((b, i) => b.classList.toggle("on", ["auto", "low", "high"][i] === id));
+  });
+  $("#set-sens").value = settings.sens;
+  $("#set-vol").value = settings.vol;
+  $("#set-weak").checked = settings.weak;
+}
+function closeMenu() {
+  if ($("#menu").hidden) return;
+  $("#menu").hidden = true;
+  if (shown === "game" && view?.match?.phase === "play") {
+    play.input.enable(true);
+    play.lock();
+  }
+}
+function saveSettings() {
+  store.save("settings", settings);
+  setVolume(settings.vol);
+  play?.apply();
+}
+$("#menu-close").addEventListener("click", closeMenu);
+$("#menu-quit").addEventListener("click", () => {
+  closeMenu();
+  net.leave();
+});
+$("#set-sens").addEventListener("input", e => {
+  settings.sens = Number(e.target.value);
+  saveSettings();
+});
+$("#set-vol").addEventListener("input", e => {
+  settings.vol = Number(e.target.value);
+  saveSettings();
+});
+$("#set-vol").addEventListener("change", () => sfx.heart(0.8));
+$("#set-weak").addEventListener("change", e => {
+  settings.weak = e.target.checked;
+  saveSettings();
+});
+setVolume(settings.vol);
+
+// ── はじまり ──
+show("home");
+if (net.seat) {
+  if (invited && invited !== net.seat.code) net.forget();
+  else net.resume();
+}
