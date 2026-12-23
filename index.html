@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=25462a3";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
+<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=4ea60ee";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="build" content="25462a3">
+<meta name="build" content="4ea60ee">
 <meta name="cfio-endpoint" content="https://tomoshioni.nakamido.workers.dev">
 <meta name="theme-color" content="#07090b">
 <title>灯し鬼｜明かりを直して逃げろ。4対1のオンライン鬼ごっこ</title>
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=25462a3">
+<link rel="stylesheet" href="css/style.css?v=4ea60ee">
 </head>
 <body>
 
@@ -54,6 +54,7 @@
       <span id="pub-tag" class="pub-tag" hidden>だれかと遊ぶ部屋</span>
       <div class="code"><span>合言葉</span><b id="room-code"></b></div>
       <button type="button" class="btn" id="copy">招待リンクをコピー</button>
+      <button type="button" class="btn" id="lobby-menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>音量・設定</button>
       <button type="button" class="btn quiet" id="leave">部屋を出る</button>
     </header>
     <div class="cols">
@@ -82,7 +83,7 @@
       <button type="button" class="btn main" id="start">はじめる</button>
       <p id="wait" class="hint" hidden></p>
       <div id="phone" class="phone">
-        <p id="sound-note"><span class="ic-note" aria-hidden="true">♪</span>静かな曲が流れています。聞こえないときは、マナーモード（消音）を切って、音量を上げてね。<button type="button" class="link" id="music-toggle">曲を止める</button></p>
+        <p id="sound-note"><span class="ic-note" aria-hidden="true">♪</span>静かな曲が流れています。聞こえないときは、マナーモード（消音）を切って、音量を上げてね。<button type="button" class="link" id="music-toggle">曲を止める</button><button type="button" class="link" id="vol-link">音量を変える</button></p>
         <p class="sp-only">試合は<b>横向き</b>で遊びます。<button type="button" class="btn" id="full-btn" hidden>全画面にする</button></p>
         <p id="ios-full" class="sp-only" hidden>iPhone は、共有ボタン →「ホーム画面に追加」から開くと、全画面で遊べます。</p>
         <p class="credit">曲のピアノ: Salamander Grand Piano by Alexander Holm (CC BY 3.0)</p>
@@ -93,7 +94,7 @@
       <div class="how-grid">
         <div><h3>修理する4人</h3><p>消えた明かりは10個（小さな赤いランプが目じるし）。直すと部屋が明るくなる。5つ直すと出口が開くので、外へ出れば勝ち。</p><p>修理中は後ろが見えない。鬼をライトで照らすと、足が遅くなる。地図には、仲間の場所・追われている人・修理中の明かりが出る。</p></div>
         <div><h3>鬼1人</h3><p>鬼は5体からえらべる。追いはじめは人間の3分の2の速さ。追いつづけると、人間より速くなる。</p><p>1回つかまえるたびに、力を1つえらべる。つかまった人は遠くにとばされる。</p></div>
-        <div><h3>操作</h3><p class="pc"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 歩く　マウスで見回す<br><kbd>E</kbd> 直す　<kbd>F</kbd> ライト　<kbd>Shift</kbd> しのび足<br><kbd>M</kbd> 大きい地図　<kbd>P</kbd> 設定<br>鬼の技は <kbd>クリック</kbd> か <kbd>E</kbd></p><p class="sp">左をなぞって歩く・右をなぞって見回す。直す・ライト・しのび足はボタン。横向きがおすすめ。</p></div>
+        <div><h3>操作</h3><p class="pc"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 歩く　マウスで見回す<br><kbd>E</kbd> 直す　<kbd>F</kbd> ライト　<kbd>Shift</kbd> しのび足<br><kbd>M</kbd> 大きい地図　<kbd>Esc</kbd> か <kbd>P</kbd> 設定（音量）<br>鬼の技は <kbd>クリック</kbd> か <kbd>E</kbd></p><p class="sp">左をなぞって歩く・右をなぞって見回す。直す・ライト・しのび足はボタン。横向きがおすすめ。</p></div>
       </div>
     </details>
   </section>
@@ -139,10 +140,21 @@
 <div id="menu" class="modal" hidden>
   <div class="box">
     <h2>設定</h2>
-    <label class="slide"><span>見回す速さ</span><input type="range" id="set-sens" min="0.3" max="2.5" step="0.05"></label>
-    <label class="slide"><span>音の大きさ</span><input type="range" id="set-vol" min="0" max="1" step="0.02"></label>
-    <div class="slide"><span>画面のこまかさ</span><div id="set-q" class="seg"></div></div>
-    <label class="check"><input type="checkbox" id="set-weak"><span>驚かせる演出を弱くする</span></label>
+    <!-- 音の大きさは3つ（待合室でも試合中でも変えられる。動かすとすぐ変わり、この端末に残る） -->
+    <div class="set-cols">
+      <section>
+        <h3 class="set-h">音の大きさ</h3>
+        <label class="slide vol"><span>全体</span><input type="range" id="set-vol" min="0" max="1" step="0.02"><output id="out-vol"></output></label>
+        <label class="slide vol"><span>試合の音<small>足音・心音・鬼の音</small></span><input type="range" id="set-fx" min="0" max="1" step="0.02"><output id="out-fx"></output></label>
+        <label class="slide vol"><span>待合室の曲</span><input type="range" id="set-music" min="0" max="1" step="0.02"><output id="out-music"></output></label>
+      </section>
+      <section>
+        <h3 class="set-h">そのほか</h3>
+        <label class="slide"><span>見回す速さ</span><input type="range" id="set-sens" min="0.3" max="2.5" step="0.05"></label>
+        <div class="slide"><span>画面のこまかさ</span><div id="set-q" class="seg"></div></div>
+        <label class="check"><input type="checkbox" id="set-weak"><span>驚かせる演出を弱くする</span></label>
+      </section>
+    </div>
     <div class="row"><button type="button" class="btn main" id="menu-close">もどる</button><button type="button" class="btn quiet" id="menu-quit">試合をやめて部屋を出る</button></div>
   </div>
 </div>
@@ -156,7 +168,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="socket.io/socket.io.js?v=25462a3"></script>
-<script type="module" src="js/app.js?v=25462a3"></script>
+<script src="socket.io/socket.io.js?v=4ea60ee"></script>
+<script type="module" src="js/app.js?v=4ea60ee"></script>
 </body>
 </html>

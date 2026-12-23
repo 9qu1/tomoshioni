@@ -64,6 +64,7 @@ input::placeholder { color: #6d7575; }
 .phone p { margin: 0; }
 .phone .ic-note { color: var(--lamp); margin-right: 0.35em; }
 .phone .link { margin-left: 0.4em; }
+.phone #vol-link { margin-left: 0.9em; }
 .phone .btn { margin-left: 0.6em; padding: 0.35em 0.9em; font-size: 0.84rem; }
 .phone .credit { font-size: 0.72rem; opacity: 0.75; }
 .sp-only { display: none; }
@@ -311,6 +312,20 @@ input::placeholder { color: #6d7575; }
 .modal .box { width: min(460px, calc(100vw - 28px)); }
 .slide { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; gap: 12px; min-height: 44px; }
 .slide input { width: 100%; accent-color: var(--lamp); }
+/* 音の大きさ（3つ）: 右に今の値（%） */
+.set-h { margin: 14px 0 2px; font-size: 0.8rem; font-weight: 700; color: var(--dim); letter-spacing: 0.08em; }
+.set-cols > section:first-child .set-h { margin-top: 0; }
+.slide.vol { grid-template-columns: 8.5em 1fr 3em; }
+.slide small { display: block; font-size: 0.7rem; font-weight: 500; color: var(--dim); line-height: 1.3; }
+.slide output { text-align: right; font-variant-numeric: tabular-nums; font-size: 0.86rem; color: var(--dim); }
+.slide output.zero { color: #ff9d92; }
+#lobby-menu { display: inline-flex; align-items: center; gap: 0.4em; }
+@media (max-width: 420px) {
+  .slide { grid-template-columns: 7.3em 1fr; gap: 8px; }
+  .slide.vol { grid-template-columns: 7.3em 1fr 2.8em; }
+  #set-q button { padding-left: 0.65em; padding-right: 0.65em; }
+}
+#lobby-menu .ic { width: 1.1em; height: 1.1em; }
 #net-bar { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 16px); padding: 5px 14px; background: #8d2a12; border-radius: 4px; font-weight: 700; font-size: clamp(0.72rem, 3.4vw, 0.9rem); white-space: nowrap; z-index: 30; }
 #toast { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px); width: max-content; max-width: calc(100vw - 24px); padding: 8px 18px; background: #e6e2d6; color: #14171a; border-radius: 4px; font-weight: 700; font-size: 0.92rem; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 40; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -377,6 +392,16 @@ input::placeholder { color: #6d7575; }
   .role-box ul { font-size: 0.86rem; margin-bottom: 6px; }
   .keys { margin: 6px 0; }
   .box { padding: 12px 18px; }
+  .modal h2 { margin-bottom: 4px; }
+  .slide { min-height: 34px; }
+  .set-h { margin-top: 6px; }
+  .modal .row { margin-top: 10px; }
+  /* 横にしたスマホ: 音と、そのほかを左右に並べる（スクロールしなくても全部見える） */
+  .modal .box { width: min(780px, calc(100vw - 28px)); }
+  .set-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+  .set-cols .set-h { margin-top: 0; }
+  .slide { grid-template-columns: 7em 1fr; gap: 8px; }
+  .slide.vol { grid-template-columns: 7em 1fr 2.8em; }
   #home { justify-content: center; gap: 8px; max-width: none; }
   .logo { font-size: 72px; }
 }

@@ -1,11 +1,15 @@
 // 灯し鬼：音（ゲームの音は全部その場で作る。ファイルは待合室の曲 audio/lobby.mp3 だけ）
 //   ・聞こえる場所があるもの（鬼の足音・修理の音・明かりのうなり）は、左右と大きさと「壁ごしのこもり」を付ける
 //   ・心音は、鬼が近いほど速く大きく
+//   音量は3つ（設定の画面・2026-12-23）: 全体 master ／ 試合の音 fxBus（効果音とうなり。comp のあと）／ 待合室の曲 musicBus
+//     つなぎ方: comp → fxBus → master → スピーカー、 曲 → musicBus → master
 let ac = null;
 let master = null;
+let fxBus = null;
+let musicBus = null;
 let comp = null;
 let noiseBuf = null;
-let volume = 0.8;
+const level = { all: 0.8, fx: 1, music: 1 };
 
 export function initSound() {
   if (ac) {
@@ -20,16 +24,29 @@ export function initSound() {
   comp.threshold.value = -14;
   comp.ratio.value = 5;
   master = ac.createGain();
-  master.gain.value = volume;
-  comp.connect(master).connect(ac.destination);
+  master.gain.value = level.all;
+  fxBus = ac.createGain();
+  fxBus.gain.value = level.fx;
+  musicBus = ac.createGain();
+  musicBus.gain.value = level.music;
+  comp.connect(fxBus).connect(master).connect(ac.destination);
+  musicBus.connect(master);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   if (musicWant) startMusic();
 }
+/** 音量: { all 全体, fx 試合の音, music 待合室の曲 }（どれも 0〜1。渡したものだけ変える） */
 export function setVolume(v) {
-  volume = v;
-  if (master) master.gain.setTargetAtTime(v, ac.currentTime, 0.05);
+  for (const [k, node] of [["all", master], ["fx", fxBus], ["music", musicBus]]) {
+    if (typeof v[k] !== "number" || !Number.isFinite(v[k])) continue;
+    level[k] = Math.max(0, Math.min(1, v[k]));
+    if (node) node.gain.setTargetAtTime(level[k], ac.currentTime, 0.03);
+  }
+}
+/** 試験用: いまの音量と、曲が鳴っているか */
+export function soundState() {
+  return { ...level, ready: !!ac, state: ac?.state || "", playing: !!music };
 }
 
 // ── 部品 ──
@@ -319,7 +336,7 @@ export function stopBed() {
 }
 
 // ── 待合室の曲（audio/lobby.mp3・本物のピアノの録音で作った62秒。tools/lobby-music.mjs）──
-//   スマホの人が「音が出ているか」を試合の前に確かめられるように（2026-12-23）。大きさは設定の音量（master）に合わせる
+//   スマホの人が「音が出ているか」を試合の前に確かめられるように（2026-12-23）。大きさは設定の「待合室の曲」と「全体」
 //   startMusic は何度呼んでもよい（読み込み中・音の部品がまだなら、用意ができたら鳴らす）。鳴っているかは body の data-music
 const MUSIC_URL = new URL("../audio/lobby.mp3", import.meta.url).href;
 const MUSIC_GAIN = 0.9;
@@ -348,7 +365,7 @@ export function startMusic() {
   const g = ac.createGain();
   g.gain.value = 0;
   g.gain.setTargetAtTime(MUSIC_GAIN, now(), 0.8);
-  g.connect(master);
+  g.connect(musicBus);
   const src = ac.createBufferSource();
   src.buffer = musicBuf;
   src.loop = true;

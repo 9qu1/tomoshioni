@@ -1,5 +1,5 @@
 // 灯し鬼：操作（パソコン: WASD・矢印＋マウス／スマホ: 左のスティック・右半分をなぞって見回す・ボタン）
-import { $, h } from "./dom.js?v=25462a3";
+import { $, h } from "./dom.js?v=4ea60ee";
 
 export function createInput(canvas, { onKey, onLockChange }) {
   const keys = new Set();
@@ -37,7 +37,8 @@ export function createInput(canvas, { onKey, onLockChange }) {
   addEventListener("keydown", e => {
     if (!enabled || e.target instanceof HTMLInputElement) return;
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space", "Tab"].includes(e.code)) e.preventDefault();
-    if (!e.repeat) onKey(e.code);
+    // Ctrl・Alt・⌘ といっしょのときは、技やライトにしない（Ctrl＋F でライトが切りかわらない・2026-12-23）
+    if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) onKey(e.code);
     keys.add(e.code);
   });
   addEventListener("keyup", e => keys.delete(e.code));

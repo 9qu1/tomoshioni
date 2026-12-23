@@ -1,14 +1,14 @@
 // 灯し鬼：3D の世界（建物・明かり・人と鬼・仕上げ）。遊びの決まりは play.js、ここは「見せる」だけ
-import * as THREE from "./three.js?v=25462a3";
-import { getMap } from "../shared/maps.js?v=25462a3";
-import { COLORS, CHAIN, KINDS } from "../shared/rules.js?v=25462a3";
-import { buildWorld } from "./build.js?v=25462a3";
-import { bakeLights } from "./bake.js?v=25462a3";
-import { loadTextures, signAtlas } from "./tex.js?v=25462a3";
-import { makeShared, makeMaterial, makeDepthMaterial, makeGlowMaterial, makePost, N_LIGHT, N_FLASH } from "./shader.js?v=25462a3";
-import { makeFixer } from "./chars.js?v=25462a3";
-import { makeOni, makeChain, hook } from "./oni.js?v=25462a3";
-import { Geo } from "./geo.js?v=25462a3";
+import * as THREE from "./three.js?v=4ea60ee";
+import { getMap } from "../shared/maps.js?v=4ea60ee";
+import { COLORS, CHAIN, KINDS } from "../shared/rules.js?v=4ea60ee";
+import { buildWorld } from "./build.js?v=4ea60ee";
+import { bakeLights } from "./bake.js?v=4ea60ee";
+import { loadTextures, signAtlas } from "./tex.js?v=4ea60ee";
+import { makeShared, makeMaterial, makeDepthMaterial, makeGlowMaterial, makePost, N_LIGHT, N_FLASH } from "./shader.js?v=4ea60ee";
+import { makeFixer } from "./chars.js?v=4ea60ee";
+import { makeOni, makeChain, hook } from "./oni.js?v=4ea60ee";
+import { Geo } from "./geo.js?v=4ea60ee";
 
 export function createWorld(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });

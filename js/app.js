@@ -1,14 +1,15 @@
 // 灯し鬼：画面のまとめ役（トップ・待合室・試合・結果）
-import { $, $$, h, clear, toast, copyText } from "./dom.js?v=25462a3";
-import * as store from "./store.js?v=25462a3";
-import { createRoomClient } from "./net.js?v=25462a3";
-import { createPlay } from "./play.js?v=25462a3";
-import { icon } from "./icons.js?v=25462a3";
-import { setVolume, sfx, initSound, startMusic, stopMusic } from "./sound.js?v=25462a3";
-import { imgUrl } from "./world/tex.js?v=25462a3";
-import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=25462a3";
+import { $, $$, h, clear, toast, copyText } from "./dom.js?v=4ea60ee";
+import * as store from "./store.js?v=4ea60ee";
+import { createRoomClient } from "./net.js?v=4ea60ee";
+import { createPlay } from "./play.js?v=4ea60ee";
+import { icon } from "./icons.js?v=4ea60ee";
+import { setVolume, soundState, sfx, initSound, startMusic, stopMusic } from "./sound.js?v=4ea60ee";
+import { imgUrl } from "./world/tex.js?v=4ea60ee";
+import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=4ea60ee";
 
-const settings = Object.assign({ sens: 1, vol: 0.8, quality: "auto", weak: false, music: true }, store.load("settings", {}));
+// 音量: vol 全体・fxVol 試合の音・musicVol 待合室の曲（どれも 0〜1）
+const settings = Object.assign({ sens: 1, vol: 0.8, fxVol: 1, musicVol: 1, quality: "auto", weak: false, music: true }, store.load("settings", {}));
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 
 const net = createRoomClient({
@@ -132,21 +133,48 @@ document.addEventListener("fullscreenchange", syncPhone);
 $("#music-toggle").addEventListener("click", () => {
   initSound();
   settings.music = !settings.music;
+  if (settings.music && settings.musicVol < 0.02) settings.musicVol = 0.6; // 曲の音量が0のまま「流す」を押した
   saveSettings();
   if (settings.music && shown === "lobby") startMusic();
   else stopMusic();
   syncPhone();
 });
-// 読み込み直しで待合室に戻ったとき（まだ画面を押していない）は、音の部品が止まっている → 最初に押したときに鳴らす
-document.addEventListener("pointerdown", () => {
-  if (shown === "lobby") initSound();
+// 読み込み直したあと（まだ画面を押していない）は、ブラウザの決まりで音が出せない → 最初に押した・キーを打ったときに音を用意する
+//   待合室でも試合中でも（2026-12-23: 試合中に F5 → 画面を押しても音が出ないままだった）。トップでは押しても何も鳴らない
+for (const ev of ["pointerdown", "keydown", "touchend"]) document.addEventListener(ev, e => {
+  if (shown !== "home" && e.key !== "Escape") initSound();
 }, { capture: true });
+
+// ── 試合のあいだ、ブラウザの近道キーを止める（2026-12-23）──
+//   Ctrl＋F（ページ内を探す）・Ctrl＋S・Ctrl＋P・Ctrl＋＋/−（拡大）・F3・F7 など、ページから止められるものだけ。
+//   Ctrl＋W・Ctrl＋T・Ctrl＋N・Alt＋F4 はページから止められない（ブラウザの決まり）→ ページを離れる前に確認を出す（beforeunload）
+const inMatch = () => shown === "game" && view?.match && view.match.me >= 0 && view.match.phase !== "end";
+const CTRL_KEYS = new Set(["KeyF", "KeyG", "KeyS", "KeyP", "KeyD", "KeyH", "KeyJ", "KeyU", "KeyO", "KeyE", "KeyK", "KeyL", "KeyB", "Equal", "Minus", "Semicolon", "Digit0", "NumpadAdd", "NumpadSubtract", "Numpad0"]);
+const F_KEYS = new Set(["F1", "F3", "F6", "F7", "F10"]);
+addEventListener("keydown", e => {
+  if (!inMatch()) return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if ((ctrl && !e.shiftKey && CTRL_KEYS.has(e.code)) || F_KEYS.has(e.code) || (e.altKey && !ctrl && /^Key[A-Z]$/.test(e.code))) e.preventDefault();
+}, { capture: true });
+addEventListener("wheel", e => {
+  if (inMatch() && (e.ctrlKey || e.metaKey)) e.preventDefault(); // Ctrl＋ホイールの拡大
+}, { passive: false });
+addEventListener("beforeunload", e => {
+  if (!inMatch()) return;
+  e.preventDefault();
+  e.returnValue = ""; // 「このサイトを離れますか？」（F5・Ctrl＋W・タブを閉じる・戻る）
+});
 syncPhone();
 
 // ── 待合室 ──
 const inviteUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "?r=" + view.code;
 $("#copy").addEventListener("click", async () => toast((await copyText(inviteUrl())) ? "招待リンクをコピーしました" : inviteUrl()));
 $("#leave").addEventListener("click", () => net.leave());
+// 待合室から設定（音量）を開く。押したときに音の部品も用意する（曲の大きさを聞きながら変えられる）
+for (const s of ["#lobby-menu", "#vol-link"]) $(s).addEventListener("click", () => {
+  initSound();
+  openMenu();
+});
 $("#start").addEventListener("click", e => {
   const b = e.currentTarget;
   b.disabled = true;
@@ -250,7 +278,10 @@ function render(v) {
   }
   $("#waiting").hidden = true;
   $("#hud").hidden = false;
+  const fresh = shown !== "game";
   show("game");
+  // 読み込み直して、本番のとちゅうに戻った → 押してもらう（音を出すのと、パソコンはマウスで見回すのに、押すのがいる）
+  if (fresh && g.phase === "play" && $("#menu").hidden) $("#resume").hidden = false;
   document.body.dataset.phase = g.phase;
   lockLandscape(g.phase !== "end"); // 配役の発表と本番は横向き（全画面のときだけ効く）
   const p = getPlay();
@@ -299,7 +330,7 @@ function drawRole(g) {
     oni && h("div", { class: "kinds" }, KIND_IDS.map(k => h("button", { type: "button", "data-kind": k, onclick: () => net.emitAck("game:kind", { id: k }) },
       h("img", { src: imgUrl(`oni-${k}.webp`), alt: "" }), h("b", {}, KINDS[k].name), h("small", {}, KINDS[k].yomi), h("span", {}, KINDS[k].desc)))),
     h("div", { class: "cast" }, mates.map(p => h("span", { style: `--c:${COLORS[p.color]}`, class: p.i === g.me ? "me" : "" }, p.name)), h("span", { class: "boss" }, "鬼：" + boss.name)),
-    h("p", { class: "keys" }, play.input.st.touch ? "左をなぞって歩く・右をなぞって見回す" : oni ? "WASD 歩く　マウスで見回す　クリックで技　M 地図" : "WASD 歩く　マウスで見回す　E 直す　F ライト　Shift しのび足　M 地図"),
+    h("p", { class: "keys" }, play.input.st.touch ? "左をなぞって歩く・右をなぞって見回す・「設定」で音量" : oni ? "WASD 歩く　マウスで見回す　クリックで技　M 地図　Esc 設定（音量）" : "WASD 歩く　マウスで見回す　E 直す　F ライト　Shift しのび足　M 地図　Esc 設定（音量）"),
     h("div", { class: "count" }, h("i", { style: `animation-duration:${g.introLeft}s` })),
     !play.input.st.touch && h("button", { type: "button", class: "btn", id: "ready" }, "ここを押して準備（マウスで見回せるようになる）"),
   ));
@@ -377,9 +408,20 @@ function openMenu() {
     $$("#set-q button").forEach((b, i) => b.classList.toggle("on", ["auto", "low", "high"][i] === id));
   });
   $("#set-sens").value = settings.sens;
-  $("#set-vol").value = settings.vol;
+  for (const [id, k] of VOLS) $(`#set-${id}`).value = settings[k];
+  showVols();
   $("#set-weak").checked = settings.weak;
 }
+// 音量の3つ: [画面の id, settings の名前]
+const VOLS = [["vol", "vol"], ["fx", "fxVol"], ["music", "musicVol"]];
+function showVols() {
+  for (const [id, k] of VOLS) {
+    const o = $(`#out-${id}`);
+    o.textContent = Math.round(settings[k] * 100) + "%";
+    o.classList.toggle("zero", settings[k] < 0.01);
+  }
+}
+const applyVolume = () => setVolume({ all: settings.vol, fx: settings.fxVol, music: settings.musicVol });
 function closeMenu() {
   if ($("#menu").hidden) return;
   $("#menu").hidden = true;
@@ -390,7 +432,7 @@ function closeMenu() {
 }
 function saveSettings() {
   store.save("settings", settings);
-  setVolume(settings.vol);
+  applyVolume();
   play?.apply();
 }
 $("#menu-close").addEventListener("click", closeMenu);
@@ -402,16 +444,28 @@ $("#set-sens").addEventListener("input", e => {
   settings.sens = Number(e.target.value);
   saveSettings();
 });
-$("#set-vol").addEventListener("input", e => {
-  settings.vol = Number(e.target.value);
+for (const [id, k] of VOLS) $(`#set-${id}`).addEventListener("input", e => {
+  initSound();
+  settings[k] = Number(e.target.value);
+  // 曲を止めていた人が「待合室の曲」を動かした → 聞きながら合わせられるように流す
+  if (k === "musicVol" && settings.musicVol > 0 && !settings.music) {
+    settings.music = true;
+    if (shown === "lobby") startMusic();
+    syncPhone();
+  }
   saveSettings();
+  showVols();
 });
-$("#set-vol").addEventListener("change", () => sfx.heart(0.8));
+// 手をはなしたら、試しに心音を1回（試合の本番のあいだは鳴らさない: 鬼が近いのとまちがえる）
+for (const id of ["vol", "fx"]) $(`#set-${id}`).addEventListener("change", () => {
+  if (view?.match?.phase !== "play") sfx.heart(0.8);
+});
 $("#set-weak").addEventListener("change", e => {
   settings.weak = e.target.checked;
   saveSettings();
 });
-setVolume(settings.vol);
+applyVolume();
+if (LOCAL || navigator.webdriver) window.__sound = soundState; // 試験だけ
 
 // ── はじまり ──
 show("home");
