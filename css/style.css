@@ -53,6 +53,12 @@ input::placeholder { color: #6d7575; }
 .join { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 #code { text-transform: uppercase; letter-spacing: 0.1em; }
 .note { margin: 0; font-size: 0.82rem; color: var(--dim); }
+/* だれかと遊ぶ（ランダムの部屋）: トップの人数・待合室の札と決まり */
+#random small { display: block; font-size: 0.78rem; font-weight: 500; color: var(--lamp); }
+#random small:empty { display: none; }
+.pub-tag { padding: 0.25em 0.8em; border: 1px solid var(--lamp); border-radius: 3px; color: var(--lamp); font-size: 0.86rem; font-weight: 700; }
+.rules-fixed { margin: 0; padding-left: 1.2em; line-height: 1.9; }
+#wait.count { color: var(--lamp); font-weight: 700; } /* だれかと遊ぶ部屋の「あと◯秒で始まります」 */
 
 /* ── 待合室 ── */
 #lobby { position: relative; max-width: 1000px; margin: 0 auto; padding: 24px clamp(14px, 4vw, 32px) 48px; }

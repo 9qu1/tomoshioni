@@ -8,8 +8,8 @@
 //   ・切れて1.5秒たったら「通信が切れました」の帯。戻ったら「つながりました！」
 //   ・部屋の中の操作は emitAck: 切れていたら送らずに「📡 つながってから…」・8秒返事がなければ押し直せるように戻す
 //   ・サーバーの版がちがえば1回だけ読み込み直す
-import { $, toast } from "./dom.js?v=3f14a01";
-import * as store from "./store.js?v=3f14a01";
+import { $, toast } from "./dom.js?v=93d102f";
+import * as store from "./store.js?v=93d102f";
 
 const MY_BUILD = document.querySelector('meta[name="build"]')?.content || "";
 const OFFLINE_MSG = "📡 つながってから、もう一度押してね";
@@ -288,6 +288,8 @@ export function createRoomClient({ onState, onLeft, onRt = () => {}, onEv = () =
     },
     create: name => enter("room:create", { name }),
     join: (code, name) => enter("room:join", { code, name }),
+    /** だれかと遊ぶ（ランダムの部屋に入る・なければ作る） */
+    random: name => enter("room:random", { name }),
     leave,
     /** 部屋の中の操作（返事を待つ）。opts: { onOk(res), onFail(res) } */
     emitAck,

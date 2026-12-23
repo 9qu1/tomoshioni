@@ -1,7 +1,7 @@
 // 灯し鬼：地図のデータから、建物と家具の形を作る
-import * as THREE from "./three.js?v=3f14a01";
-import { Geo, hex } from "./geo.js?v=3f14a01";
-import { WALL_T, rngOf } from "../shared/maps.js?v=3f14a01";
+import * as THREE from "./three.js?v=93d102f";
+import { Geo, hex } from "./geo.js?v=93d102f";
+import { WALL_T, rngOf } from "../shared/maps.js?v=93d102f";
 
 const T2 = WALL_T / 2;
 // 部屋の種類ごとの床

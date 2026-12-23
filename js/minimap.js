@@ -1,6 +1,6 @@
 // 灯し鬼：小さな地図（上が北で固定）。修理する人には仲間の場所・追われている人・修理中の明かりが全部出る
-import { getMap } from "./shared/maps.js?v=3f14a01";
-import { COLORS, ONI_COLOR, F } from "./shared/rules.js?v=3f14a01";
+import { getMap } from "./shared/maps.js?v=93d102f";
+import { COLORS, ONI_COLOR, F } from "./shared/rules.js?v=93d102f";
 
 const FILL = { hall: "#2c343a", yard: "#1c2a22", porch: "#10161a" };
 

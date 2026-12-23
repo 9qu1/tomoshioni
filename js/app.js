@@ -1,12 +1,12 @@
 // 灯し鬼：画面のまとめ役（トップ・待合室・試合・結果）
-import { $, $$, h, clear, toast, copyText } from "./dom.js?v=3f14a01";
-import * as store from "./store.js?v=3f14a01";
-import { createRoomClient } from "./net.js?v=3f14a01";
-import { createPlay } from "./play.js?v=3f14a01";
-import { icon } from "./icons.js?v=3f14a01";
-import { setVolume, sfx } from "./sound.js?v=3f14a01";
-import { imgUrl } from "./world/tex.js?v=3f14a01";
-import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=3f14a01";
+import { $, $$, h, clear, toast, copyText } from "./dom.js?v=93d102f";
+import * as store from "./store.js?v=93d102f";
+import { createRoomClient } from "./net.js?v=93d102f";
+import { createPlay } from "./play.js?v=93d102f";
+import { icon } from "./icons.js?v=93d102f";
+import { setVolume, sfx } from "./sound.js?v=93d102f";
+import { imgUrl } from "./world/tex.js?v=93d102f";
+import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=93d102f";
 
 const settings = Object.assign({ sens: 1, vol: 0.8, quality: "auto", weak: false }, store.load("settings", {}));
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -75,6 +75,23 @@ async function enter(btn, fn) {
   if (!r.ok) toast(r.error || "うまくいきませんでした");
 }
 $("#create").addEventListener("click", e => enter(e.currentTarget, n => net.create(n)));
+$("#random").addEventListener("click", e => enter(e.currentTarget, n => net.random(n)));
+
+// トップの「だれかと遊ぶ」に、いま待っている人数（だれかと遊ぶ部屋で、試合が始まっていない人）
+//   通信の住所は socket.io.js と同じ考え（本番の画面は meta の住所・手元は同じ場所）
+const API = (() => {
+  const m = document.querySelector('meta[name="cfio-endpoint"]')?.content?.replace(/\/$/, "") || "";
+  return m && !LOCAL && m !== location.origin ? m : "";
+})();
+async function showWaiting() {
+  if (shown !== "home" || document.visibilityState !== "visible") return;
+  try {
+    const r = await (await fetch(API + "/api/lobby", { cache: "no-store" })).json();
+    $("#waiting-n").textContent = r.waiting > 0 ? `いま${r.waiting}人が待っています` : "";
+  } catch {
+    $("#waiting-n").textContent = "";
+  }
+}
 $("#join").addEventListener("click", e => {
   const code = $("#code").value.trim().toUpperCase();
   if (code.length !== 4) return toast("合言葉は4文字です");
@@ -98,7 +115,11 @@ $("#fill").addEventListener("change", e => option({ fill: e.target.checked }));
 const option = o => net.emitAck("room:options", o, { onFail: () => render(view) });
 
 function drawLobby() {
-  const host = view.hostId === view.you;
+  const pub = !!view.pub;
+  const host = !pub && view.hostId === view.you;
+  $("#pub-tag").hidden = !pub;
+  $("#pub-rules").hidden = !pub;
+  $("#opts").hidden = pub;
   $("#room-code").textContent = view.code;
   $("#count").textContent = `${view.members.length} / ${MAX_PLAYERS}人`;
   const ul = $("#members");
@@ -110,7 +131,7 @@ function drawLobby() {
       continue;
     }
     ul.append(h("li", { class: m.away || !m.on ? "away" : "" },
-      h("b", {}, m.name), m.id === view.you && h("small", {}, "あなた"), m.id === view.hostId && h("small", {}, "ホスト"), m.wantOni && h("small", { class: "want" }, "鬼をやりたい"), m.away && h("small", {}, "離席中"),
+      h("b", {}, m.name), m.id === view.you && h("small", {}, "あなた"), !pub && m.id === view.hostId && h("small", {}, "ホスト"), m.wantOni && h("small", { class: "want" }, "鬼をやりたい"), m.away && h("small", {}, "離席中"),
       host && m.id !== view.you && h("button", { type: "button", class: "link", onclick: () => net.emitAck("room:kick", { id: m.id }) }, "外す")));
   }
   $("#want-oni").checked = !!view.members.find(m => m.id === view.you)?.wantOni;
@@ -123,10 +144,35 @@ function drawLobby() {
   seg($("#limits"), LIMITS.map(n => ({ id: n, name: `${n}回` })), view.limit, host, id => option({ limit: id }));
   $("#fill").checked = view.fill;
   $("#fill").disabled = !host;
+  if (pub) {
+    // だれかと遊ぶ部屋: 時間になると始まる。ほかに人がいないときだけ「すぐ始める」
+    const alone = view.members.filter(m => !m.away).length <= 1;
+    $("#start").hidden = !alone;
+    $("#start").textContent = "コンピュータとすぐ始める";
+    $("#wait").hidden = false;
+    $("#wait").classList.add("count");
+    tickLobby();
+    return;
+  }
+  $("#wait").classList.remove("count");
+  $("#start").textContent = "はじめる";
   $("#start").hidden = !host;
   $("#wait").hidden = host;
   $("#wait").textContent = `${view.members.find(m => m.id === view.hostId)?.name || "ホスト"} さんが始めるのを待っています`;
 }
+// だれかと遊ぶ部屋の、始まるまで・待合室へ戻るまでの秒（サーバーの時計とのずれを引く）
+let skew = 0;
+const leftSec = at => Math.max(0, Math.ceil((at - (Date.now() + skew)) / 1000));
+function tickLobby() {
+  if (!view?.pub) return;
+  if (shown === "lobby" && !view.match) {
+    const n = view.members.filter(m => !m.away).length;
+    $("#wait").textContent = view.startAt ? `あと ${leftSec(view.startAt)} 秒で始まります（${n}人・足りない人数はコンピュータ）` : "まもなく始まります";
+  }
+  const back = $("#back-in");
+  if (back && view.backAt) back.textContent = `${leftSec(view.backAt)} 秒で待合室に戻ります（同じ部屋で次の試合）`;
+}
+setInterval(tickLobby, 250);
 function seg(el, list, cur, on, pick) {
   clear(el);
   for (const o of list) el.append(h("button", { type: "button", class: cur === o.id ? "on" : "", disabled: !on, "aria-pressed": cur === o.id, onclick: () => pick(o.id) }, o.name));
@@ -137,6 +183,7 @@ function render(v) {
   if (!v) return;
   if (view && !view.match && v.match && v.match.me >= 0) window.kazoe?.("play"); // 遊ばれた回数（待合室から始まったとき・読みなおしでは増えない）
   view = v;
+  if (v.now) skew = v.now - Date.now();
   try {
     const want = "?r=" + v.code;
     if (location.search !== want) history.replaceState(null, "", location.pathname + want);
@@ -245,7 +292,8 @@ function drawResult(g) {
   const r = g.result;
   const me = g.players[g.me];
   const won = (r.win === "oni") === (me.role === "oni");
-  const host = view.hostId === view.you;
+  const pub = !!view.pub;
+  const host = !pub && view.hostId === view.you;
   const key = g.no + ":" + host;
   if (seenResult === key && !el.hidden) return;
   seenResult = key;
@@ -264,7 +312,7 @@ function drawResult(g) {
     h("p", { class: "boss" }, `鬼：${oni.name}（${KINDS[r.kind].name}）　つかまえた ${oni.catches}回`),
     h("div", { class: "pws" }, Object.entries(r.powers).map(([k, lv]) => h("span", {}, icon(POWERS[k].icon), POWERS[k].name + (lv > 1 ? "ⅠⅡⅢ"[lv - 1] : "")))),
     h("div", { class: "row" },
-      host ? h("button", { type: "button", class: "btn main", id: "again", onclick: () => net.emitAck("game:lobby", {}) }, "待合室へ（もう一度）") : h("p", { class: "hint" }, "ホストが待合室に戻すのを待っています"),
+      pub ? h("p", { class: "hint", id: "back-in" }, "") : host ? h("button", { type: "button", class: "btn main", id: "again", onclick: () => net.emitAck("game:lobby", {}) }, "待合室へ（もう一度）") : h("p", { class: "hint" }, "ホストが待合室に戻すのを待っています"),
       h("button", { type: "button", class: "btn quiet", onclick: () => net.leave() }, "部屋を出る")),
   ));
 }
@@ -321,6 +369,8 @@ setVolume(settings.vol);
 
 // ── はじまり ──
 show("home");
+showWaiting();
+setInterval(showWaiting, 20000);
 if (net.seat) {
   if (invited && invited !== net.seat.code) net.forget();
   else net.resume();

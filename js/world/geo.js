@@ -1,5 +1,5 @@
 // 灯し鬼：形を積みあげる小さな道具（箱・筒・玉・板を1つの形にまとめる）
-import * as THREE from "./three.js?v=3f14a01";
+import * as THREE from "./three.js?v=93d102f";
 
 export const hex = c => {
   const k = new THREE.Color(c); // 画面の色 → 光の計算用の色

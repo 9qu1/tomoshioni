@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=3f14a01";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
+<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=93d102f";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="build" content="3f14a01">
 <meta name="cfio-endpoint" content="https://tomoshioni.nakamido.workers.dev">
@@ -22,7 +22,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=3f14a01">
+<link rel="stylesheet" href="css/style.css?v=93d102f">
 </head>
 <body>
 
@@ -36,13 +36,15 @@
     <div class="entry">
       <label class="field"><span>あなたの名前</span><input id="name" maxlength="10" autocomplete="nickname" placeholder="10文字まで"></label>
       <button type="button" class="btn main" id="create">部屋を作る</button>
+      <button type="button" class="btn" id="random">だれかと遊ぶ<small id="waiting-n"></small></button>
       <div class="join"><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" placeholder="合言葉4文字" aria-label="合言葉"><button type="button" class="btn" id="join">入る</button></div>
     </div>
-    <p class="note">1人でも遊べます（足りない人数はコンピュータ）。<br>点滅する光・大きな音・驚かせる演出があります。驚かせる演出は <button type="button" class="link" id="weak-link">弱くできます</button>。</p>
+    <p class="note">1人でも遊べます（足りない人数はコンピュータ）。「だれかと遊ぶ」は、知らない人と同じ部屋に入ります（名前が見えます）。<br>点滅する光・大きな音・驚かせる演出があります。驚かせる演出は <button type="button" class="link" id="weak-link">弱くできます</button>。</p>
   </section>
 
   <section id="lobby" hidden>
     <header>
+      <span id="pub-tag" class="pub-tag" hidden>だれかと遊ぶ部屋</span>
       <div class="code"><span>合言葉</span><b id="room-code"></b></div>
       <button type="button" class="btn" id="copy">招待リンクをコピー</button>
       <button type="button" class="btn quiet" id="leave">部屋を出る</button>
@@ -54,7 +56,12 @@
         <label class="check"><input type="checkbox" id="want-oni"><span>鬼をやりたい</span></label>
         <p class="hint">やりたい人がいなければ、くじで決まります。</p>
       </div>
-      <div>
+      <div id="pub-rules" hidden>
+        <h2>この部屋の決まり</h2>
+        <ul class="rules-fixed"><li>舞台はおまかせ（廃校か廃病院）</li><li>だれか1人が外に出たら、修理側の勝ち</li><li>みんなで合計12回つかまると負け</li><li>足りない人数はコンピュータが入ります</li></ul>
+        <p class="hint">時間になると自動で始まります。終わったら、同じ部屋で次の試合を待てます。</p>
+      </div>
+      <div id="opts">
         <h2>舞台</h2>
         <div id="maps"></div>
         <h2>勝ちの条件</h2>
@@ -134,7 +141,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="socket.io/socket.io.js?v=3f14a01"></script>
-<script type="module" src="js/app.js?v=3f14a01"></script>
+<script src="socket.io/socket.io.js?v=93d102f"></script>
+<script type="module" src="js/app.js?v=93d102f"></script>
 </body>
 </html>

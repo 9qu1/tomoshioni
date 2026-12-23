@@ -1,7 +1,7 @@
 // 灯し鬼：暗闇の描き方（明かり10個＋出口2つ＋懐中電灯5本＋月あかり）
 //   明かりの「見える・見えない」は bake.js が塗った表から読む。懐中電灯の影は、壁までの距離の表をたどって出す
-import * as THREE from "./three.js?v=3f14a01";
-import { SDF_MAX } from "./bake.js?v=3f14a01";
+import * as THREE from "./three.js?v=93d102f";
+import { SDF_MAX } from "./bake.js?v=93d102f";
 
 export const N_LIGHT = 12;
 export const N_FLASH = 4;

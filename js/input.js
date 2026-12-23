@@ -1,5 +1,5 @@
 // 灯し鬼：操作（パソコン: WASD・矢印＋マウス／スマホ: 左のスティック・右半分をなぞって見回す・ボタン）
-import { $, h } from "./dom.js?v=3f14a01";
+import { $, h } from "./dom.js?v=93d102f";
 
 export function createInput(canvas, { onKey, onLockChange }) {
   const keys = new Set();

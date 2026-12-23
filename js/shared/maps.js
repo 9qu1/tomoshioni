@@ -3,7 +3,7 @@
 // 作り方: 部屋を長方形（m）で並べる → 1m のマス目に塗る → となり合う部屋がちがうところが壁になる → 扉の分だけ壁をあける
 //   ・家具は部屋の種類ごとに、決まった種（seed）から並べる。サーバーと画面で必ず同じ並びになる（Math.random は使わない）
 //   ・扉の前と明かりの前には家具を置かない。全部の明かり・出口へ歩いて行けるかは test/maps.test.mjs で確かめる
-import { BODY_R } from "./rules.js?v=3f14a01";
+import { BODY_R } from "./rules.js?v=93d102f";
 
 export const WALL_T = 0.24;
 export const DOOR_H = 2.15;
