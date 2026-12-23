@@ -2,9 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=93d102f";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
+<script>window.kazoe=function(){(kazoe.q=kazoe.q||[]).push(arguments)};if(location.hostname==="9qu1.com"){var kz=document.createElement("script");kz.src="/kazoe.js?v=25462a3";kz.async=true;document.head.appendChild(kz)}</script><!-- 開かれた・遊ばれた回数だけ数える -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="build" content="93d102f">
+<meta name="build" content="25462a3">
 <meta name="cfio-endpoint" content="https://tomoshioni.nakamido.workers.dev">
 <meta name="theme-color" content="#07090b">
 <title>灯し鬼｜明かりを直して逃げろ。4対1のオンライン鬼ごっこ</title>
@@ -19,10 +19,17 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<!-- スマホのホーム画面に追加すると、全画面・横向きで開く（iPhone は Safari の中では全画面にできないため） -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="灯し鬼">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yuji+Boku&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
-<link rel="stylesheet" href="css/style.css?v=93d102f">
+<link rel="stylesheet" href="css/style.css?v=25462a3">
 </head>
 <body>
 
@@ -74,6 +81,12 @@
     <footer>
       <button type="button" class="btn main" id="start">はじめる</button>
       <p id="wait" class="hint" hidden></p>
+      <div id="phone" class="phone">
+        <p id="sound-note"><span class="ic-note" aria-hidden="true">♪</span>静かな曲が流れています。聞こえないときは、マナーモード（消音）を切って、音量を上げてね。<button type="button" class="link" id="music-toggle">曲を止める</button></p>
+        <p class="sp-only">試合は<b>横向き</b>で遊びます。<button type="button" class="btn" id="full-btn" hidden>全画面にする</button></p>
+        <p id="ios-full" class="sp-only" hidden>iPhone は、共有ボタン →「ホーム画面に追加」から開くと、全画面で遊べます。</p>
+        <p class="credit">曲のピアノ: Salamander Grand Piano by Alexander Holm (CC BY 3.0)</p>
+      </div>
     </footer>
     <details class="how">
       <summary>遊び方</summary>
@@ -89,6 +102,8 @@
 <!-- 試合 -->
 <div id="game" hidden>
   <canvas id="view"></canvas>
+  <!-- スマホを縦に持っているあいだは、試合を隠して横向きをたのむ（配役の発表と本番のあいだだけ） -->
+  <div id="rotate" aria-live="polite"><div><svg viewBox="0 0 64 64" width="72" height="72" aria-hidden="true"><rect x="20" y="8" width="24" height="40" rx="4" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 44a22 22 0 0 0 22 12" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 52l5 4-4 5" fill="none" stroke="currentColor" stroke-width="3"/></svg><b>横向きにしてね</b><span>この鬼ごっこは、スマホを横にして遊びます</span></div></div>
   <div id="hud">
     <div id="hud-top"><div id="hud-lamps"></div><div id="hud-caught"></div></div>
     <div id="team"></div>
@@ -141,7 +156,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="socket.io/socket.io.js?v=93d102f"></script>
-<script type="module" src="js/app.js?v=93d102f"></script>
+<script src="socket.io/socket.io.js?v=25462a3"></script>
+<script type="module" src="js/app.js?v=25462a3"></script>
 </body>
 </html>

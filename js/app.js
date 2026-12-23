@@ -1,14 +1,14 @@
 // 灯し鬼：画面のまとめ役（トップ・待合室・試合・結果）
-import { $, $$, h, clear, toast, copyText } from "./dom.js?v=93d102f";
-import * as store from "./store.js?v=93d102f";
-import { createRoomClient } from "./net.js?v=93d102f";
-import { createPlay } from "./play.js?v=93d102f";
-import { icon } from "./icons.js?v=93d102f";
-import { setVolume, sfx } from "./sound.js?v=93d102f";
-import { imgUrl } from "./world/tex.js?v=93d102f";
-import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=93d102f";
+import { $, $$, h, clear, toast, copyText } from "./dom.js?v=25462a3";
+import * as store from "./store.js?v=25462a3";
+import { createRoomClient } from "./net.js?v=25462a3";
+import { createPlay } from "./play.js?v=25462a3";
+import { icon } from "./icons.js?v=25462a3";
+import { setVolume, sfx, initSound, startMusic, stopMusic } from "./sound.js?v=25462a3";
+import { imgUrl } from "./world/tex.js?v=25462a3";
+import { MAPS, EXIT_RULES, MAX_PLAYERS, FIXERS, COLORS, LIMITS, NEED, POWERS, KINDS, KIND_IDS } from "./shared/rules.js?v=25462a3";
 
-const settings = Object.assign({ sens: 1, vol: 0.8, quality: "auto", weak: false }, store.load("settings", {}));
+const settings = Object.assign({ sens: 1, vol: 0.8, quality: "auto", weak: false, music: true }, store.load("settings", {}));
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 
 const net = createRoomClient({
@@ -37,6 +37,10 @@ function getPlay() {
 function show(name) {
   if (shown === name) return;
   shown = name;
+  // 待合室の曲: 待合室にいるあいだだけ（試合が始まったら止める）
+  if (name === "lobby" && settings.music) startMusic();
+  else stopMusic();
+  if (name !== "game") lockLandscape(false);
   $("#front").hidden = name === "game";
   $("#home").hidden = name !== "home";
   $("#lobby").hidden = name !== "lobby";
@@ -68,6 +72,7 @@ const nameOk = () => {
 async function enter(btn, fn) {
   const n = nameOk();
   if (!n || btn.disabled) return;
+  goFull(); // 押した瞬間でないと全画面にできない（スマホだけ）
   btn.disabled = true;
   getPlay().initSound();
   const r = await fn(n);
@@ -99,6 +104,44 @@ $("#join").addEventListener("click", e => {
 });
 for (const [a, b] of [["#name", invited ? "#join" : "#create"], ["#code", "#join"]]) $(a).addEventListener("keydown", e => e.key === "Enter" && !e.isComposing && $(b).click());
 $("#weak-link").addEventListener("click", openMenu);
+
+// ── スマホ: 全画面・横向き・曲（2026-12-23） ──
+//   全画面は、部屋に入るボタンを押した瞬間にたのむ（押したときでないとブラウザが許さない）。Android の Chrome は全画面のあいだ
+//   試合中だけ横向きに固定する。iPhone の Safari はページを全画面にできないので、「ホーム画面に追加」を案内する（manifest で全画面・横向き）
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const CAN_FULL = !!document.documentElement.requestFullscreen;
+const STANDALONE = matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+function goFull() {
+  if (!TOUCH || !CAN_FULL || STANDALONE || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+}
+function lockLandscape(on) {
+  try {
+    if (on) screen.orientation?.lock?.("landscape")?.catch?.(() => {});
+    else screen.orientation?.unlock?.();
+  } catch {}
+}
+function syncPhone() {
+  $("#full-btn").hidden = !TOUCH || !CAN_FULL || STANDALONE || !!document.fullscreenElement;
+  $("#ios-full").hidden = !TOUCH || CAN_FULL || STANDALONE;
+  $("#music-toggle").textContent = settings.music ? "曲を止める" : "曲を流す";
+  $("#sound-note").classList.toggle("off", !settings.music);
+}
+$("#full-btn").addEventListener("click", goFull);
+document.addEventListener("fullscreenchange", syncPhone);
+$("#music-toggle").addEventListener("click", () => {
+  initSound();
+  settings.music = !settings.music;
+  saveSettings();
+  if (settings.music && shown === "lobby") startMusic();
+  else stopMusic();
+  syncPhone();
+});
+// 読み込み直しで待合室に戻ったとき（まだ画面を押していない）は、音の部品が止まっている → 最初に押したときに鳴らす
+document.addEventListener("pointerdown", () => {
+  if (shown === "lobby") initSound();
+}, { capture: true });
+syncPhone();
 
 // ── 待合室 ──
 const inviteUrl = () => location.origin + location.pathname.replace(/[^/]*$/, "") + "?r=" + view.code;
@@ -150,11 +193,11 @@ function drawLobby() {
     $("#start").hidden = !alone;
     $("#start").textContent = "コンピュータとすぐ始める";
     $("#wait").hidden = false;
-    $("#wait").classList.add("count");
+    $("#wait").classList.add("pub-count");
     tickLobby();
     return;
   }
-  $("#wait").classList.remove("count");
+  $("#wait").classList.remove("pub-count");
   $("#start").textContent = "はじめる";
   $("#start").hidden = !host;
   $("#wait").hidden = host;
@@ -198,6 +241,7 @@ function render(v) {
   if (g.me < 0) {
     // 試合のとちゅうで来た人
     show("game");
+    document.body.dataset.phase = "watch"; // 見ているだけ（縦のままでもよい）
     $("#role").hidden = $("#result").hidden = true;
     $("#hud").hidden = true;
     $("#waiting").hidden = false;
@@ -207,6 +251,8 @@ function render(v) {
   $("#waiting").hidden = true;
   $("#hud").hidden = false;
   show("game");
+  document.body.dataset.phase = g.phase;
+  lockLandscape(g.phase !== "end"); // 配役の発表と本番は横向き（全画面のときだけ効く）
   const p = getPlay();
   p.start();
   p.setMatch(g);

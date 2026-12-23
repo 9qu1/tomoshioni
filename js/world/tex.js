@@ -1,6 +1,6 @@
 // 灯し鬼：壁・床の絵を読む（絵が読めないときは、その場で描いた簡単な絵で代わりをする）
-import * as THREE from "./three.js?v=93d102f";
-import { KIND_IDS } from "../shared/rules.js?v=93d102f";
+import * as THREE from "./three.js?v=25462a3";
+import { KIND_IDS } from "../shared/rules.js?v=25462a3";
 
 const V = new URL(import.meta.url).search; // 版の印（?v=…）を絵にも付ける
 export const imgUrl = name => new URL(`../../img/${name}`, import.meta.url).href + V;

@@ -8,8 +8,8 @@
 //   ・切れて1.5秒たったら「通信が切れました」の帯。戻ったら「つながりました！」
 //   ・部屋の中の操作は emitAck: 切れていたら送らずに「📡 つながってから…」・8秒返事がなければ押し直せるように戻す
 //   ・サーバーの版がちがえば1回だけ読み込み直す
-import { $, toast } from "./dom.js?v=93d102f";
-import * as store from "./store.js?v=93d102f";
+import { $, toast } from "./dom.js?v=25462a3";
+import * as store from "./store.js?v=25462a3";
 
 const MY_BUILD = document.querySelector('meta[name="build"]')?.content || "";
 const OFFLINE_MSG = "📡 つながってから、もう一度押してね";

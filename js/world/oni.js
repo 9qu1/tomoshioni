@@ -1,8 +1,8 @@
 // 灯し鬼：鬼5体の模型（全部自作。前は -z）
 //   般若＝長い髪と着物／霞＝足のない白い布のかたまり／影縫＝黒ずくめで両手に刃／剛羅＝岩のような大男／鎖縛＝鎖を巻いた囚人
-import * as THREE from "./three.js?v=93d102f";
-import { Geo, hex } from "./geo.js?v=93d102f";
-import { makeMaterial, makeGlowMaterial } from "./shader.js?v=93d102f";
+import * as THREE from "./three.js?v=25462a3";
+import { Geo, hex } from "./geo.js?v=25462a3";
+import { makeMaterial, makeGlowMaterial } from "./shader.js?v=25462a3";
 
 // 顔の絵の貼り方: w,h=だ円の半分の大きさ・eyes=目の光の場所・col=目の色・jaw=あごのすぼまり
 export const FACE = {

@@ -1,7 +1,7 @@
 // 灯し鬼：修理する人の模型（自作）。体の部品を箱と筒で作り、歩き・修理の動きをつける（鬼は oni.js）
-import * as THREE from "./three.js?v=93d102f";
-import { Geo, hex } from "./geo.js?v=93d102f";
-import { makeMaterial, makeGlowMaterial, makeBeamMaterial } from "./shader.js?v=93d102f";
+import * as THREE from "./three.js?v=25462a3";
+import { Geo, hex } from "./geo.js?v=25462a3";
+import { makeMaterial, makeGlowMaterial, makeBeamMaterial } from "./shader.js?v=25462a3";
 
 const part = (geo, mat, x = 0, y = 0, z = 0) => {
   const m = new THREE.Mesh(geo.build(), mat);

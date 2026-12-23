@@ -1,4 +1,4 @@
-// 灯し鬼：音（全部その場で作る。音のファイルは使っていない）
+// 灯し鬼：音（ゲームの音は全部その場で作る。ファイルは待合室の曲 audio/lobby.mp3 だけ）
 //   ・聞こえる場所があるもの（鬼の足音・修理の音・明かりのうなり）は、左右と大きさと「壁ごしのこもり」を付ける
 //   ・心音は、鬼が近いほど速く大きく
 let ac = null;
@@ -10,6 +10,7 @@ let volume = 0.8;
 export function initSound() {
   if (ac) {
     if (ac.state === "suspended") ac.resume().catch(() => {});
+    if (musicWant) startMusic();
     return;
   }
   const C = window.AudioContext || window.webkitAudioContext;
@@ -24,6 +25,7 @@ export function initSound() {
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
   const d = noiseBuf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (musicWant) startMusic();
 }
 export function setVolume(v) {
   volume = v;
@@ -314,4 +316,62 @@ export function stopBed() {
     b.g.disconnect();
     b.cg.disconnect();
   }, 2500);
+}
+
+// ── 待合室の曲（audio/lobby.mp3・本物のピアノの録音で作った62秒。tools/lobby-music.mjs）──
+//   スマホの人が「音が出ているか」を試合の前に確かめられるように（2026-12-23）。大きさは設定の音量（master）に合わせる
+//   startMusic は何度呼んでもよい（読み込み中・音の部品がまだなら、用意ができたら鳴らす）。鳴っているかは body の data-music
+const MUSIC_URL = new URL("../audio/lobby.mp3", import.meta.url).href;
+const MUSIC_GAIN = 0.9;
+let music = null;
+let musicBuf = null;
+let musicLoading = null;
+let musicWant = false;
+function loadMusic() {
+  if (musicBuf || musicLoading || !ac) return;
+  musicLoading = fetch(MUSIC_URL)
+    .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error("曲を読めませんでした"))))
+    .then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej)))
+    .then(buf => {
+      musicBuf = buf;
+      if (musicWant) startMusic();
+    })
+    .catch(() => {})
+    .finally(() => (musicLoading = null));
+}
+export function startMusic() {
+  musicWant = true;
+  if (!ac) return;
+  if (ac.state === "suspended") ac.resume().catch(() => {});
+  if (music) return;
+  if (!musicBuf) return loadMusic();
+  const g = ac.createGain();
+  g.gain.value = 0;
+  g.gain.setTargetAtTime(MUSIC_GAIN, now(), 0.8);
+  g.connect(master);
+  const src = ac.createBufferSource();
+  src.buffer = musicBuf;
+  src.loop = true;
+  src.connect(g);
+  src.start();
+  music = { src, g };
+  document.body.dataset.music = "on";
+}
+export function stopMusic() {
+  musicWant = false;
+  if (!music) return;
+  const m = music;
+  music = null;
+  document.body.dataset.music = "off";
+  m.g.gain.setTargetAtTime(0, now(), 0.5);
+  setTimeout(() => {
+    try {
+      m.src.stop();
+    } catch {}
+    m.g.disconnect();
+  }, 2500);
+}
+/** 音の部品ができた・止まっていたのが動いた → 待っていた曲を鳴らす */
+export function wakeMusic() {
+  if (musicWant) startMusic();
 }

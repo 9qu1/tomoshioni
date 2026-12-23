@@ -1,14 +1,14 @@
 // 灯し鬼：試合の画面（自分を動かす・ほかの人をなめらかに動かす・音・表示）
 //   自分の動きは先に画面で動かして、1秒に15回サーバーへ送る。つかまえる・直すなどの決まりはサーバー
-import { $, h, clear, add } from "./dom.js?v=93d102f";
-import { createWorld } from "./world/world.js?v=93d102f";
-import { createInput } from "./input.js?v=93d102f";
-import { createMinimap } from "./minimap.js?v=93d102f";
-import { sfx, initSound, startBed, stopBed, setChase } from "./sound.js?v=93d102f";
-import { icon } from "./icons.js?v=93d102f";
-import { getMap } from "./shared/maps.js?v=93d102f";
-import { BODY_R, RUN, SNEAK, BACK, REPAIR_R, FIX_LOOK, NEED, COLORS, ONI_COLOR, POWERS, KINDS, F, TICK_MS, powerStats, STEP_R } from "./shared/rules.js?v=93d102f";
-import { imgUrl } from "./world/tex.js?v=93d102f";
+import { $, h, clear, add } from "./dom.js?v=25462a3";
+import { createWorld } from "./world/world.js?v=25462a3";
+import { createInput } from "./input.js?v=25462a3";
+import { createMinimap } from "./minimap.js?v=25462a3";
+import { sfx, initSound, startBed, stopBed, setChase } from "./sound.js?v=25462a3";
+import { icon } from "./icons.js?v=25462a3";
+import { getMap } from "./shared/maps.js?v=25462a3";
+import { BODY_R, RUN, SNEAK, BACK, REPAIR_R, FIX_LOOK, NEED, COLORS, ONI_COLOR, POWERS, KINDS, F, TICK_MS, powerStats, STEP_R } from "./shared/rules.js?v=25462a3";
+import { imgUrl } from "./world/tex.js?v=25462a3";
 
 const FLOORS = { class: "wood", gym: "wood", music: "wood", library: "wood", office: "wood", art: "wood", storage: "wood", toilet: "tile", bath: "tile", surgery: "tile", morgue: "tile", yard: "ground", porch: "ground" };
 const DELAY = 115; // ほかの人は、少し前の場所をなめらかに（ミリ秒）
